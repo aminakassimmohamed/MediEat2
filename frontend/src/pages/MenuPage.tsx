@@ -28,7 +28,13 @@ export default function MenuPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">Menu of the day</h1>
+      <section className="mb-6 rounded-2xl bg-[#4A1530] p-6 text-white sm:p-10">
+        <p className="text-xs font-semibold tracking-widest text-amber-200">ISTANBUL MEDIPOL UNIVERSITY</p>
+        <h1 className="my-3 text-4xl leading-tight sm:text-5xl">Good food.<br />Less waiting.</h1>
+        <p className="max-w-md text-sm text-pink-100">Order from today’s campus menu, choose a pickup time, and show your QR code at the counter.</p>
+        <p className="mt-4 text-sm font-semibold text-amber-200">01 Menu → 02 Pick a time → 03 Scan QR</p>
+      </section>
+      <h2 className="mb-2 text-3xl">Today’s menu</h2>
       <input className="input" placeholder="Search a meal…" value={q} onChange={e => setQ(e.target.value)} />
       <div className="my-3 flex gap-2 overflow-x-auto">
         {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`btn whitespace-nowrap ${tab === k ? "bg-brand text-white" : "border bg-white"}`}>{l}</button>)}

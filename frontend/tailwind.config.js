@@ -1,1 +1,1 @@
-export default { content: ["./index.html", "./src/**/*.{ts,tsx}"], theme: { extend: { colors: { brand: "#B91C1C", cream: "#FFF8F0" } } }, plugins: [] };
+export default { content: ["./index.html", "./src/**/*.{ts,tsx}"], theme: { extend: { fontFamily: { display: ["'Playfair Display'", "Georgia", "serif"] }, colors: { brand: "#86244A", cream: "#FAF6F1" } } }, plugins: [] };

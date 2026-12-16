@@ -13,15 +13,15 @@ export default function Layout() {
     : [["/admin", "Administration"], ["/menu", "Menu"]];
   return (
     <div className="mx-auto min-h-screen max-w-5xl">
-      <header className="sticky top-0 z-10 bg-brand px-4 py-3 text-white shadow">
+      <header className="sticky top-0 z-10 border-b border-stone-200 bg-white px-4 py-3 text-stone-700">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link to="/menu" className="text-xl font-bold">🍽️ MediEat</Link>
+          <Link to="/menu" className="text-xl font-bold text-stone-900">🍽️ MediEat</Link>
           <nav className="flex flex-wrap items-center gap-1 text-sm">
             {links.map(([to, label]) => (
-              <NavLink key={to} to={to} className={({ isActive }) => `rounded-lg px-3 py-2 ${isActive ? "bg-white/25" : "hover:bg-white/15"}`}>{label}</NavLink>
+              <NavLink key={to} to={to} className={({ isActive }) => `rounded-lg px-3 py-2 ${isActive ? "bg-brand/10 font-semibold text-brand" : "hover:bg-stone-100"}`}>{label}</NavLink>
             ))}
-            {user ? <button className="rounded-lg px-3 py-2 hover:bg-white/15" onClick={async () => { await logout(); nav("/menu"); }}>Log out ({user.name})</button>
-                  : <><NavLink to="/login" className="rounded-lg px-3 py-2 hover:bg-white/15">Log in</NavLink><NavLink to="/register" className="rounded-lg bg-white px-3 py-2 font-semibold text-brand">Sign up</NavLink></>}
+            {user ? <button className="rounded-lg px-3 py-2 hover:bg-stone-100" onClick={async () => { await logout(); nav("/menu"); }}>Log out ({user.name})</button>
+                  : <><NavLink to="/login" className="rounded-lg px-3 py-2 hover:bg-stone-100">Log in</NavLink><NavLink to="/register" className="rounded-lg bg-brand px-3 py-2 font-semibold text-white">Sign up</NavLink></>}
           </nav>
         </div>
       </header>
