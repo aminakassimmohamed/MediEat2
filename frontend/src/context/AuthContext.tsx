@@ -4,7 +4,7 @@ import { supabase, Role } from "../lib/supabase";
 export interface Profile { id: string; name: string; email: string; role: Role; is_active: boolean; }
 interface Ctx {
   user: Profile | null; loading: boolean;
-  login(email: string, password: string): Promise<Profile>;
+  login(email: string, password: string, expectedRole?: Role): Promise<Profile>;
   register(name: string, email: string, password: string): Promise<void>;
   logout(): Promise<void>;
 }
@@ -26,11 +26,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => { loadProfile().then(setUser).finally(() => setLoading(false)); }, []);
 
   // UC-02: one sign-in method for everybody (e-mail + password)
-  async function login(email: string, password: string) {
+  async function login(email: string, password: string, expectedRole?: Role) {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (error) throw new Error("Wrong e-mail or password");                       // same message for both (flow 4a)
     const p = await loadProfile();
     if (!p) throw new Error("Account deactivated, contact the Administrator");     // flow 4b
+    // The database profile, not the role picker, controls access.
+    if (expectedRole && p.role !== expectedRole) {
+      await supabase.auth.signOut();
+      setUser(null);
+      throw new Error("This account does not have the selected role. Choose your assigned account type and try again.");
+    }
     setUser(p);
     return p;
   }

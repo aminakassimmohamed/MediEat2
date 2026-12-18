@@ -29,7 +29,8 @@ export default function RegisterPage() {
   );
   return (
     <div className="mx-auto max-w-sm">
-      <h1 className="mb-4 text-2xl font-bold">Create your account</h1>
+      <h1 className="mb-4 text-2xl font-bold">Create your student account</h1>
+      <p className="mb-4 text-sm text-stone-600">New accounts are Customer / Student accounts. Cafeteria staff, managers and administrators receive their roles from an administrator.</p>
       <form onSubmit={submit} className="card space-y-4" noValidate>
         {field("name", "Full name")}{field("email", "E-mail", "email")}{field("password", "Password (min. 8 characters)", "password")}
         {errors.form && <p className="text-sm text-red-600">{errors.form}</p>}
