@@ -26,7 +26,7 @@ export default function App() {
         <Route path="/payment" element={<ProtectedRoute roles={[...C]}><PaymentPage /></ProtectedRoute>} />
         <Route path="/orders" element={<ProtectedRoute roles={[...C]}><OrdersPage /></ProtectedRoute>} />
         <Route path="/staff/orders" element={<ProtectedRoute roles={["CAFETERIA_STAFF"]}><StaffOrdersPage /></ProtectedRoute>} />
-        <Route path="/staff/stock" element={<ProtectedRoute roles={["CAFETERIA_STAFF"]}><StockPage /></ProtectedRoute>} />
+        <Route path="/staff/stock" element={<ProtectedRoute roles={["CAFETERIA_STAFF", "ADMINISTRATOR"]}><StockPage /></ProtectedRoute>} />
         <Route path="/manager/statistics" element={<ProtectedRoute roles={["MANAGER"]}><StatsPage /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute roles={["ADMINISTRATOR"]}><AdminPage /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/menu" replace />} />

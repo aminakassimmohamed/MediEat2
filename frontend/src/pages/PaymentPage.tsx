@@ -8,7 +8,7 @@ export default function PaymentPage() {
   const nav = useNavigate();
   const cart = useCart();
   const [method, setMethod] = useState<"VIRTUAL_CARD" | "WALLET">("VIRTUAL_CARD");
-  const [card, setCard] = useState("");
+  const [card, setCard] = useState("4242424242424242");
   const [left, setLeft] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,8 +48,8 @@ export default function PaymentPage() {
         <div className="flex gap-2">
           {(["VIRTUAL_CARD", "WALLET"] as const).map(m => <button type="button" key={m} onClick={() => setMethod(m)} className={`btn flex-1 ${method === m ? "bg-brand text-white" : "border bg-white"}`}>{m === "WALLET" ? "Wallet" : "Virtual card"}</button>)}
         </div>
-        {method === "VIRTUAL_CARD" && <label className="block text-sm font-medium">Card number (demo)<input className="input" inputMode="numeric" placeholder="4242 4242 4242 4242" value={card} onChange={e => setCard(e.target.value)} /></label>}
-        <p className="text-xs text-stone-500">Demo payment – no real money, no card data is stored. (A card ending in 0000 is declined.)</p>
+        {method === "VIRTUAL_CARD" && <label className="block text-sm font-medium">Simulated card result<select className="input" value={card} onChange={e => setCard(e.target.value)}><option value="4242424242424242">Approved test card</option><option value="4242424242420000">Declined test card</option></select></label>}
+        <p className="text-xs text-stone-500">Simulated payment only. No real money is charged. Select a test result; never enter real card details.</p>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex gap-2"><button className="btn-red flex-1" disabled={busy || left === 0}>Pay {money(cart.total)}</button><button type="button" className="btn-light" onClick={cancel}>Cancel</button></div>
       </form>

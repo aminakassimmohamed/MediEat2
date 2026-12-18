@@ -1,46 +1,187 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
+import { today } from "../lib/pickup";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
-function Bars({ rows, label, value }: { rows: any[]; label: string; value: string }) {
-  const max = Math.max(1, ...rows.map(r => Number(r[value])));
-  return <div className="space-y-1">{rows.map(r => (
-    <div key={r[label]} className="flex items-center gap-2 text-sm"><span className="w-32 shrink-0 truncate">{String(r[label]).slice(0, 5 + (label === "name" ? 30 : 0))}</span>
-      <div className="h-5 rounded bg-brand" style={{ width: `${(Number(r[value]) / max) * 100}%`, minWidth: 4 }} /><span className="font-semibold">{r[value]}</span></div>))}</div>;
+function Bars({ rows, day = false }: { rows: any[]; day?: boolean }) {
+  const peak = Math.max(1, ...rows.map((r) => r.orders));
+  return (
+    <div className="bars">
+      {!rows.length && "No orders"}
+      {rows.map((r) => (
+        <div key={r.day || r.slot} title={r.day || r.slot}>
+          {r.orders}
+          <div
+            style={{
+              height: (100 * r.orders) / peak,
+              background: r.orders === peak ? "#86244a" : "#bb8094",
+            }}
+          />
+          {day
+            ? new Date(r.day + "T12:00").toLocaleDateString("en", {
+                month: "short", day: "numeric",
+              })
+            : r.slot.slice(0, 5)}
+        </div>
+      ))}
+    </div>
+  );
 }
 export default function StatsPage() {
-  const [from, setFrom] = useState(iso(new Date(Date.now() - 6 * 864e5)));       // default: last 7 days
-  const [to, setTo] = useState(iso(new Date()));
-  const [s, setS] = useState<any>(null);
-  const [error, setError] = useState("");
-  async function load() {
-    setError("");
-    if (to < from) return setError("Invalid period: the end date is before the start date");   // 3a
-    const { data, error } = await supabase.rpc("get_statistics", { p_from: from, p_to: to });
-    if (error || !data?.ok) return setError(data?.error ?? error?.message ?? "Error");
-    setS(data);
-  }
-  useEffect(() => { load(); }, []);
-  const empty = s && !s.orders_per_day.length && !s.popular_meals.length && !s.leftover.length;
+  const [range, setRange] = useState("7"),
+    [from, setFrom] = useState(today(6)),
+    [to, setTo] = useState(today());
+  const [s, set] = useState<any>(null),
+    [error, fail] = useState("");
+  useEffect(() => {
+    let live = true;
+    set(null);
+    fail("");
+    if (from > to || !from || !to) {
+      fail("Choose a valid period.");
+      return;
+    }
+    supabase
+      .rpc("get_statistics", { p_from: from, p_to: to })
+      .then(({ data, error }) => {
+        if (live)
+          data?.ok
+            ? set(data)
+            : fail(
+                error?.message || data?.error || "Unable to load statistics",
+              );
+      });
+    return () => {
+      live = false;
+    };
+  }, [from, to]);
+  const sum = (rows: any[], fn: (r: any) => number) =>
+    rows.reduce((n, r) => n + Number(fn(r)), 0);
+  const ratings = s?.average_rating || [],
+    count = sum(ratings, (r) => r.ratings);
+  const meals = new Map<string, any>();
+  if (s)
+    for (const r of [...s.popular_meals, ...ratings, ...s.leftover])
+      meals.set(r.name, { ...meals.get(r.name), ...r });
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Statistics</h1>
-      <div className="card flex flex-wrap items-end gap-3">
-        <label className="text-sm font-medium">From<input type="date" className="input" value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label className="text-sm font-medium">To<input type="date" className="input" value={to} onChange={e => setTo(e.target.value)} /></label>
-        <button className="btn-red" onClick={load}>Show</button>
+    <>
+      <small>Food service insights</small>
+      <div className="line">
+        <h1>Dining statistics</h1>
+        <select
+          className="btn-light"
+          aria-label="Period"
+          value={range}
+          onChange={(e) => {
+            const v = e.target.value;
+            setRange(v);
+            if (v) {
+              setFrom(today(+v - 1));
+              setTo(today());
+            }
+          }}
+        >
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="1">Today</option>
+          <option value="">Custom dates</option>
+        </select>
       </div>
-      {error && <p className="rounded bg-red-100 p-2 text-sm text-red-700">{error}</p>}
-      {empty && <p className="card">No data for this period</p>}
-      {s && !empty && <div className="grid gap-4 md:grid-cols-2">
-        <section className="card"><h2 className="mb-2 font-bold">Orders per day</h2><Bars rows={s.orders_per_day} label="day" value="orders" /></section>
-        <section className="card"><h2 className="mb-2 font-bold">Orders per time slot</h2><Bars rows={s.orders_per_slot} label="slot" value="orders" /></section>
-        <section className="card"><h2 className="mb-2 font-bold">Most ordered meals</h2><Bars rows={s.popular_meals} label="name" value="quantity" /></section>
-        <section className="card"><h2 className="mb-2 font-bold">Leftover quantity per meal</h2><Bars rows={s.leftover} label="name" value="leftover" /></section>
-        <section className="card md:col-span-2"><h2 className="mb-2 font-bold">Average rating per meal</h2>
-          {s.average_rating.length === 0 ? <p className="text-sm">No ratings yet</p> : <table className="w-full text-sm"><thead><tr className="text-left"><th>Meal</th><th>Average</th><th>Ratings</th></tr></thead><tbody>
-            {s.average_rating.map((r: any) => <tr key={r.name} className="border-t"><td>{r.name}</td><td>★ {r.average}</td><td>{r.ratings}</td></tr>)}</tbody></table>}</section>
-      </div>}
-    </div>
+      <p>Track demand, meal ratings and leftovers for the selected period.</p>
+      {!range && (
+        <div className="line">
+          <label>
+            From
+            <input
+              className="input"
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </label>
+          <label>
+            To
+            <input
+              className="input"
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </label>
+        </div>
+      )}
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !s ? (
+        <p>Loading…</p>
+      ) : !meals.size && !s.orders_per_day.length ? (
+        <p className="notice">No data for this period</p>
+      ) : (
+        <>
+          <div className="grid gap-4 md:grid-cols-3 my-5">
+            {[
+              [
+                "Paid orders",
+                sum(s.orders_per_day, (r) => r.orders),
+                from + " – " + to,
+              ],
+              [
+                "Average rating",
+                count
+                  ? (
+                      sum(ratings, (r) => r.average * r.ratings) / count
+                    ).toFixed(1) + " / 5"
+                  : "—",
+                "Across rated meals",
+              ],
+              [
+                "Leftover portions",
+                sum(s.leftover, (r) => r.leftover),
+                "Logged at closing",
+              ],
+            ].map(([title, n, desc]) => (
+              <section key={title} className="panel">
+                <small>{title}</small>
+                <strong className="block text-3xl my-1">{n}</strong>
+                <p>{desc}</p>
+              </section>
+            ))}
+          </div>
+          <div className="grid md:grid-cols-2 gap-4 mb-4">
+            <section className="panel">
+              <h2>Orders by day</h2>
+              <Bars rows={s.orders_per_day} day />
+            </section>
+            <section className="panel">
+              <h2>Orders by pickup slot</h2>
+              <Bars rows={s.orders_per_slot} />
+            </section>
+          </div>
+          <section className="panel overflow-auto">
+            <h2>Meal performance</h2>
+            <table className="w-full text-left mt-3">
+              <thead>
+                <tr>
+                  <th>Meal</th>
+                  <th>Portions ordered (top 10 returned)</th>
+                  <th>Average rating</th>
+                  <th>Leftover portions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from(meals.values()).map((r) => (
+                  <tr key={r.name}>
+                    <td>{r.name}</td>
+                    <td>{r.quantity ?? "—"}</td>
+                    <td>{r.average ? r.average + " / 5" : "—"}</td>
+                    <td>{r.leftover ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>A dash means no figure was returned. The portions column contains only meals returned by the most-ordered-meals statistic.</p>
+          </section>
+        </>
+      )}
+    </>
   );
 }
